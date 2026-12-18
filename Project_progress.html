@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>任务进度监督大屏</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6',
+                        secondary: '#10B981',
+                        warning: '#F59E0B',
+                        danger: '#EF4444',
+                        dark: {
+                            100: '#1E293B',
+                            200: '#0F172A',
+                            300: '#020617'
+                        },
+                        light: '#F8FAFC'
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .progress-bar-animation {
+                transition: width 0.3s ease-in-out;
+            }
+            .reward-animation {
+                animation: reward 0.8s ease-out;
+            }
+            .task-item-enter {
+                animation: taskEnter 0.5s ease-out;
+            }
+            .dark-glass {
+                backdrop-filter: blur(8px);
+                background-color: rgba(15, 23, 42, 0.8);
+            }
+        }
+
+        @keyframes reward {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.5); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes taskEnter {
+            0% { transform: translateY(20px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        /* 彩花效果样式 */
+        .confetti {
+            position: fixed;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 100;
+            will-change: transform, opacity;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-dark-200 to-dark-300 min-h-screen font-inter text-light">
+    <div class="container mx-auto px-4 py-8 max-w-5xl">
+        <!-- 标题和时间区域 -->
+        <header class="text-center mb-10">
+            <h1 class="text-[clamp(1.5rem,3vw,2rem)] font-bold text-primary mb-2 tracking-tight">
+                任务进度监督大屏
+            </h1>
+            <div id="datetimeDisplay" class="text-gray-400 text-lg font-mono"></div>
+        </header>
+
+        <!-- 添加任务区域 -->
+        <section class="mb-10 rounded-xl shadow-lg p-6 transform hover:shadow-xl transition-all duration-300 dark-glass border border-gray-700">
+            <div class="flex flex-col md:flex-row gap-4">
+                <input 
+                    type="text" 
+                    id="newTaskInput" 
+                    placeholder="输入新任务名称..." 
+                    class="flex-1 px-4 py-3 rounded-lg bg-dark-100 border border-gray-700 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all text-light"
+                >
+                <button 
+                    id="addTaskBtn" 
+                    class="px-6 py-3 bg-primary text-white rounded-lg shadow-md hover:bg-primary/90 active:scale-95 transition-all flex items-center justify-center gap-2"
+                >
+                    <i class="fa fa-plus"></i>
+                    <span>添加任务</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 任务列表区域 -->
+        <section id="tasksContainer" class="space-y-5 max-h-[500px] overflow-y-auto p-4">
+            <!-- 任务项将通过JavaScript动态添加 -->
+            <div class="text-center py-12 text-gray-500">
+                <i class="fa fa-tasks text-5xl mb-4 opacity-30"></i>
+                <p class="text-lg">还没有任务，请添加新任务开始吧</p>
+            </div>
+        </section>
+
+        <!-- 统计信息 -->
+        <section class="mt-12 rounded-xl shadow-lg p-6 dark-glass border border-gray-700">
+            <h2 class="text-xl font-bold mb-4 flex items-center text-primary">
+                <i class="fa fa-bar-chart mr-2"></i>
+                任务统计
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-dark-100/50 rounded-lg p-4 border-l-4 border-primary">
+                    <p class="text-gray-400 text-sm">总任务数</p>
+                    <p id="totalTasks" class="text-2xl font-bold">0</p>
+                </div>
+                <div class="bg-dark-100/50 rounded-lg p-4 border-l-4 border-secondary">
+                    <p class="text-gray-400 text-sm">已完成任务</p>
+                    <p id="completedTasks" class="text-2xl font-bold">0</p>
+                </div>
+                <div class="bg-dark-100/50 rounded-lg p-4 border-l-4 border-warning">
+                    <p class="text-gray-400 text-sm">总进度</p>
+                    <div class="flex items-end gap-1">
+                        <p id="totalProgress" class="text-2xl font-bold">0%</p>
+                        <div class="h-1 bg-gray-700 rounded-full flex-1">
+                            <div id="totalProgressBar" class="h-full bg-warning rounded-full" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 页脚 -->
+        <footer class="mt-12 text-center text-gray-500 text-sm">
+            <p>数据自动保存在本地，刷新页面不会丢失</p>
+            <p class="mt-2">每完成一点任务，就离目标更近一步 💪</p>
+        </footer>
+    </div>
+
+    <!-- 奖励效果元素 -->
+    <div id="rewardEffect" class="fixed inset-0 flex items-center justify-center pointer-events-none opacity-0 z-50">
+        <div class="text-5xl font-bold text-secondary"></div>
+    </div>
+
+    <!-- 彩花容器 -->
+    <div id="confettiContainer" class="fixed inset-0 pointer-events-none z-40"></div>
+
+    <script>
+        // 实时日期时间更新
+        function updateDateTime() {
+            const now = new Date();
+            const options = {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            };
+            const dateTimeString = now.toLocaleString('zh-CN', options);
+            document.getElementById('datetimeDisplay').textContent = dateTimeString;
+        }
+        
+        // 初始化并每秒更新一次
+        updateDateTime();
+        setInterval(updateDateTime, 1000);
+
+        // 任务数据存储和管理
+        class TaskManager {
+            constructor() {
+                this.tasks = [];
+                this.loadTasks();
+                this.renderTasks();
+                this.updateStats();
+            }
+
+            // 从本地存储加载任务
+            loadTasks() {
+                const savedTasks = localStorage.getItem('taskProgressData');
+                this.tasks = savedTasks ? JSON.parse(savedTasks) : [];
+            }
+
+            // 保存任务到本地存储
+            saveTasks() {
+                localStorage.setItem('taskProgressData', JSON.stringify(this.tasks));
+            }
+
+            // 添加新任务
+            addTask(taskName) {
+                if (!taskName.trim()) return;
+                
+                const newTask = {
+                    id: Date.now(),
+                    name: taskName,
+                    progress: 0
+                };
+                
+                this.tasks.push(newTask);
+                this.saveTasks();
+                this.renderTasks();
+                this.updateStats();
+                
+                return newTask;
+            }
+
+            // 更新任务进度
+            updateTaskProgress(taskId, newProgress) {
+                const task = this.tasks.find(t => t.id === taskId);
+                if (!task) return;
+                
+                // 确保进度在0-100之间
+                const oldProgress = task.progress;
+                task.progress = Math.max(0, Math.min(100, newProgress));
+                this.saveTasks();
+                this.renderTasks();
+                this.updateStats();
+                
+                // 如果进度增加，显示奖励效果和彩花
+                if (task.progress > oldProgress) {
+                    this.showRewardEffect('+1 动力!');
+                    this.launchConfetti();
+                }
+                
+                return task;
+            }
+
+            // 删除任务
+            deleteTask(taskId) {
+                this.tasks = this.tasks.filter(t => t.id !== taskId);
+                this.saveTasks();
+                this.renderTasks();
+                this.updateStats();
+            }
+
+            // 渲染所有任务
+            renderTasks() {
+                const container = document.getElementById('tasksContainer');
+                
+                // 清空容器
+                container.innerHTML = '';
+                
+                // 如果没有任务，显示空状态
+                if (this.tasks.length === 0) {
+                    container.innerHTML = `
+                        <div class="text-center py-12 text-gray-500">
+                            <i class="fa fa-tasks text-5xl mb-4 opacity-30"></i>
+                            <p class="text-lg">还没有任务，请添加新任务开始吧</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                // 渲染每个任务
+                this.tasks.forEach(task => {
+                    const taskItem = document.createElement('div');
+                    taskItem.className = 'rounded-xl shadow-md p-6 hover:shadow-lg transition-all duration-300 task-item-enter dark-glass border border-gray-700';
+                    taskItem.innerHTML = `
+                        <div class="flex flex-col md:flex-row md:items-center gap-4">
+                            <div class="flex-1">
+                                <h3 class="font-bold text-lg mb-2 truncate">${task.name}</h3>
+                                <div class="flex items-center gap-3">
+                                    <div class="w-full bg-gray-700 rounded-full h-2.5">
+                                        <div class="progress-bar-animation h-2.5 rounded-full ${this.getProgressColorClass(task.progress)}" style="width: ${task.progress}%"></div>
+                                    </div>
+                                    <span class="text-sm font-medium whitespace-nowrap">${task.progress}%</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 mt-2 md:mt-0">
+                                <button 
+                                    class="decrease-btn px-3 py-2 rounded-lg bg-dark-100 hover:bg-gray-700 transition-colors flex items-center gap-1"
+                                    data-id="${task.id}"
+                                >
+                                    <i class="fa fa-minus text-gray-300"></i>
+                                    <span class="text-sm">减</span>
+                                </button>
+                                <button 
+                                    class="increase-btn px-3 py-2 rounded-lg bg-dark-100 hover:bg-gray-700 transition-colors flex items-center gap-1"
+                                    data-id="${task.id}"
+                                >
+                                    <i class="fa fa-plus text-gray-300"></i>
+                                    <span class="text-sm">加</span>
+                                </button>
+                                <button 
+                                    class="delete-btn px-3 py-2 rounded-lg bg-dark-100 hover:bg-red-900/50 transition-colors flex items-center gap-1"
+                                    data-id="${task.id}"
+                                >
+                                    <i class="fa fa-trash text-gray-300 hover:text-red-400"></i>
+                                    <span class="text-sm">删除</span>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    
+                    container.appendChild(taskItem);
+                });
+                
+                // 添加事件监听器
+                this.setupEventListeners();
+            }
+
+            // 根据进度获取颜色类
+            getProgressColorClass(progress) {
+                if (progress === 100) return 'bg-secondary';
+                if (progress >= 75) return 'bg-green-500';
+                if (progress >= 50) return 'bg-blue-500';
+                if (progress >= 25) return 'bg-purple-500';
+                return 'bg-gray-500';
+            }
+
+            // 设置事件监听器
+            setupEventListeners() {
+                // 增加进度按钮
+                document.querySelectorAll('.increase-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const taskId = parseInt(e.currentTarget.dataset.id);
+                        const task = this.tasks.find(t => t.id === taskId);
+                        if (task) {
+                            this.updateTaskProgress(taskId, task.progress + 5);
+                        }
+                    });
+                });
+                
+                // 减少进度按钮
+                document.querySelectorAll('.decrease-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const taskId = parseInt(e.currentTarget.dataset.id);
+                        const task = this.tasks.find(t => t.id === taskId);
+                        if (task) {
+                            this.updateTaskProgress(taskId, task.progress - 5);
+                        }
+                    });
+                });
+                
+                // 删除任务按钮
+                document.querySelectorAll('.delete-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const taskId = parseInt(e.currentTarget.dataset.id);
+                        this.deleteTask(taskId);
+                    });
+                });
+            }
+
+            // 显示奖励效果
+            showRewardEffect(text) {
+                const rewardEffect = document.getElementById('rewardEffect');
+                const rewardText = rewardEffect.querySelector('div');
+                
+                rewardText.textContent = text;
+                rewardEffect.classList.remove('opacity-0');
+                rewardEffect.classList.add('reward-animation');
+                
+                setTimeout(() => {
+                    rewardEffect.classList.add('opacity-0');
+                    rewardEffect.classList.remove('reward-animation');
+                }, 800);
+            }
+
+            // 发射彩花（修改喷射方向）
+            launchConfetti() {
+                const container = document.getElementById('confettiContainer');
+                const colors = ['#FF5E5E', '#FFB74D', '#FFF176', '#81C784', '#4FC3F7', '#9575CD', '#F06292', '#BA68C8', '#4DD0E1'];
+                const totalConfetti = 300; // 彩花数量
+
+                // 清空现有彩花
+                container.innerHTML = '';
+
+                for (let i = 0; i < totalConfetti; i++) {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+
+                    // 随机决定左右
+                    const side = Math.random() > 0.5 ? 'left' : 'right';
+
+                    // 起点：左/右侧，y为全屏高度随机
+                    const startY = Math.random() * window.innerHeight;
+                    const startX = side === 'left' ? -50 : window.innerWidth + 50;
+
+                    // 终点：屏幕中间区域
+                    const endX = window.innerWidth / 2 + (side === 'left' ? 1 : -1) * (Math.random() * 100);
+                    const endY = window.innerHeight / 2 + (Math.random() - 0.5) * 100;
+
+                    // 颜色、大小、旋转等
+                    const color = colors[Math.floor(Math.random() * colors.length)];
+                    const size = Math.random() * 12 + 6;
+                    const rotation = Math.random() * 360;
+                    const delay = Math.random() * 0.5;
+                    const duration = Math.random() * 1.5 + 1.5;
+
+                    confetti.style.cssText = `
+                        width: ${size}px;
+                        height: ${size}px;
+                        background-color: ${color};
+                        left: ${startX}px;
+                        top: ${startY}px;
+                        transform: rotate(${rotation}deg);
+                        animation: confetti-${side} ${duration}s cubic-bezier(0.5,0,0.5,1) ${delay}s forwards;
+                        opacity: 1;
+                    `;
+
+                    // 动画
+                    const style = document.createElement('style');
+                    style.textContent = `
+                        @keyframes confetti-${side} {
+                            0% {
+                                transform: translate(0, 0) rotate(${rotation}deg);
+                                opacity: 1;
+                            }
+                            100% {
+                                transform: translate(${endX - startX}px, ${endY - startY}px) rotate(${rotation + 1080}deg);
+                                opacity: 0;
+                            }
+                        }
+                    `;
+
+                    document.head.appendChild(style);
+                    container.appendChild(confetti);
+
+                    setTimeout(() => {
+                        confetti.remove();
+                        style.remove();
+                    }, (duration + delay) * 1000 + 1000);
+                }
+            }
+
+            // 更新统计信息
+            updateStats() {
+                const totalTasks = this.tasks.length;
+                const completedTasks = this.tasks.filter(t => t.progress === 100).length;
+                
+                // 计算总进度
+                let totalProgress = 0;
+                if (totalTasks > 0) {
+                    const sumProgress = this.tasks.reduce((sum, task) => sum + task.progress, 0);
+                    totalProgress = Math.round(sumProgress / totalTasks);
+                }
+                
+                // 更新DOM
+                document.getElementById('totalTasks').textContent = totalTasks;
+                document.getElementById('completedTasks').textContent = completedTasks;
+                document.getElementById('totalProgress').textContent = `${totalProgress}%`;
+                document.getElementById('totalProgressBar').style.width = `${totalProgress}%`;
+            }
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            const taskManager = new TaskManager();
+            
+            // 添加任务按钮事件
+            document.getElementById('addTaskBtn').addEventListener('click', () => {
+                const input = document.getElementById('newTaskInput');
+                const taskName = input.value.trim();
+                
+                if (taskName) {
+                    taskManager.addTask(taskName);
+                    input.value = '';
+                    input.focus();
+                }
+            });
+            
+            // 输入框按Enter添加任务
+            document.getElementById('newTaskInput').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    document.getElementById('addTaskBtn').click();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
