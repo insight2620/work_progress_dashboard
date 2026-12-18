@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人工作推进进度数据大屏</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#0FC6C2',
+                        success: '#00B42A',
+                        warning: '#FF7D00',
+                        danger: '#F53F3F',
+                        info: '#86909C',
+                        dark: '#1D2129',
+                        light: '#F2F3F5'
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .card-shadow {
+                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            }
+            .animate-progress {
+                animation: progress 1.5s ease-out forwards;
+            }
+            .animate-number {
+                animation: number 2s ease-out forwards;
+            }
+            .animate-fadeIn {
+                animation: fadeIn 0.8s ease-out forwards;
+            }
+            .animate-slideUp {
+                animation: slideUp 0.8s ease-out forwards;
+            }
+        }
+        
+        @keyframes progress {
+            from { width: 0; }
+            to { width: var(--progress-width); }
+        }
+        
+        @keyframes number {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-inter text-dark">
+    <!-- 顶部导航 -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fa fa-line-chart text-primary text-2xl"></i>
+                <h1 class="text-xl font-bold text-primary">工作进度数据大屏</h1>
+            </div>
+            <div class="flex items-center space-x-4">
+                <div class="hidden md:block text-sm text-gray-600">
+                    <span id="current-date">2025年6月21日</span>
+                    <span class="mx-2">|</span>
+                    <span id="current-time">14:30:00</span>
+                </div>
+                <div class="flex items-center space-x-1">
+                    <i class="fa fa-user-circle-o text-gray-500"></i>
+                    <span class="hidden md:inline">张明</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-6">
+        <!-- 数据概览卡片 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- 总任务数 -->
+            <div class="bg-white rounded-xl p-6 card-shadow animate-fadeIn" style="animation-delay: 0.1s">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <p class="text-gray-500 text-sm">总任务数</p>
+                        <h3 class="text-3xl font-bold mt-1 animate-number" style="animation-delay: 0.3s">28</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                        <i class="fa fa-tasks text-primary"></i>
+                    </div>
+                </div>
+                <div class="flex items-center text-sm">
+                    <span class="text-success flex items-center">
+                        <i class="fa fa-arrow-up mr-1"></i> 12%
+                    </span>
+                    <span class="text-gray-500 ml-2">相比上月</span>
+                </div>
+            </div>
+            
+            <!-- 已完成任务 -->
+            <div class="bg-white rounded-xl p-6 card-shadow animate-fadeIn" style="animation-delay: 0.2s">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <p class="text-gray-500 text-sm">已完成任务</p>
+                        <h3 class="text-3xl font-bold mt-1 animate-number" style="animation-delay: 0.4s">19</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-success/10 flex items-center justify-center">
+                        <i class="fa fa-check-circle text-success"></i>
+                    </div>
+                </div>
+                <div class="flex items-center text-sm">
+                    <span class="text-success flex items-center">
+                        <i class="fa fa-arrow-up mr-1"></i> 8%
+                    </span>
+                    <span class="text-gray-500 ml-2">相比上月</span>
+                </div>
+            </div>
+            
+            <!-- 进行中任务 -->
+            <div class="bg-white rounded-xl p-6 card-shadow animate-fadeIn" style="animation-delay: 0.3s">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <p class="text-gray-500 text-sm">进行中任务</p>
+                        <h3 class="text-3xl font-bold mt-1 animate-number" style="animation-delay: 0.5s">6</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-warning/10 flex items-center justify-center">
+                        <i class="fa fa-spinner text-warning"></i>
+                    </div>
+                </div>
+                <div class="flex items-center text-sm">
+                    <span class="text-danger flex items-center">
+                        <i class="fa fa-arrow-down mr-1"></i> 5%
+                    </span>
+                    <span class="text-gray-500 ml-2">相比上月</span>
+                </div>
+            </div>
+            
+            <!-- 逾期任务 -->
+            <div class="bg-white rounded-xl p-6 card-shadow animate-fadeIn" style="animation-delay: 0.4s">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <p class="text-gray-500 text-sm">逾期任务</p>
+                        <h3 class="text-3xl font-bold mt-1 animate-number" style="animation-delay: 0.6s">3</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-danger/10 flex items-center justify-center">
+                        <i class="fa fa-exclamation-triangle text-danger"></i>
+                    </div>
+                </div>
+                <div class="flex items-center text-sm">
+                    <span class="text-success flex items-center">
+                        <i class="fa fa-arrow-down mr-1"></i> 4%
+                    </span>
+                    <span class="text-gray-500 ml-2">相比上月</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 主要内容区域 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <!-- 左侧区域 -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- 任务完成率趋势图 -->
+                <div class="bg-white rounded-xl p-6 card-shadow animate-slideUp" style="animation-delay: 0.3s">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-lg font-semibold">任务完成率趋势</h2>
+                        <div class="flex space-x-2">
+                            <button class="px-3 py-1 text-sm bg-primary/10 text-primary rounded-full">周</button>
+                            <button class="px-3 py-1 text-sm text-gray-500 hover:bg-gray-100 rounded-full">月</button>
+                            <button class="px-3 py-1 text-sm text-gray-500 hover:bg-gray-100 rounded-full">季</button>
+                        </div>
+                    </div>
+                    <div class="h-80">
+                        <canvas id="completionRateChart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- 项目分布与任务类型占比 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- 项目分布 -->
+                    <div class="bg-white rounded-xl p-6 card-shadow animate-slideUp" style="animation-delay: 0.4s">
+                        <h2 class="text-lg font-semibold mb-6">项目分布</h2>
+                        <div class="h-64">
+                            <canvas id="projectDistributionChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- 任务类型占比 -->
+                    <div class="bg-white rounded-xl p-6 card-shadow animate-slideUp" style="animation-delay: 0.5s">
+                        <h2 class="text-lg font-semibold mb-6">任务类型占比</h2>
+                        <div class="h-64">
+                            <canvas id="taskTypeChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 右侧区域 -->
+            <div class="space-y-6">
+                <!-- 任务完成进度 -->
+                <div class="bg-white rounded-xl p-6 card-shadow animate-slideUp" style="animation-delay: 0.6s">
+                    <h2 class="text-lg font-semibold mb-6">任务完成进度</h2>
+                    <div class="space-y-6">
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm font-medium">产品需求文档撰写</span>
+                                <span class="text-sm text-primary font-medium">100%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-primary h-2 rounded-full animate-progress" style="--progress-width: 100%"></div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm font-medium">UI设计稿制作</span>
+                                <span class="text-sm text-primary font-medium">85%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-primary h-2 rounded-full animate-progress" style="--progress-width: 85%"></div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm font-medium">前端开发</span>
+                                <span class="text-sm text-warning font-medium">60%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-warning h-2 rounded-full animate-progress" style="--progress-width: 60%"></div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm font-medium">后端开发</span>
+                                <span class="text-sm text-warning font-medium">45%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-warning h-2 rounded-full animate-progress" style="--progress-width: 45%"></div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm font-medium">测试与修复</span>
+                                <span class="text-sm text-info font-medium">20%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-info h-2 rounded-full animate-progress" style="--progress-width: 20%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 今日待办 -->
+                <div class="bg-white rounded-xl p-6 card-shadow animate-slideUp" style="animation-delay: 0.7s">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-lg font-semibold">今日待办</h2>
+                        <span class="px-2 py-1 bg-primary/10 text-primary text-xs rounded-full">3项</span>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="flex items-start space-x-3 p-3 border-l-4 border-primary bg-primary/5 rounded-r-lg">
+                            <div class="mt-1">
+                                <input type="checkbox" class="form-checkbox h-5 w-5 text-primary rounded border-gray-300">
+                            </div>
+                            <div class="flex-1">
+                                <h4 class="font-medium">前端页面优化</h4>
+                                <p class="text-sm text-gray-500 mt-1">完成登录页和首页的响应式布局优化</p>
+                                <div class="flex items-center mt-2 text-xs text-gray-500">
+                                    <span class="flex items-center"><i class="fa fa-clock-o mr-1"></i> 10:00-12:00</span>
+                                    <span class="mx-2">|</span>
+                                    <span class="flex items-center"><i class="fa fa-paperclip mr-1"></i> 2个附件</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-start space-x-3 p-3 border-l-4 border-warning bg-warning/5 rounded-r-lg">
+                            <div class="mt-1">
+                                <input type="checkbox" class="form-checkbox h-5 w-5 text-primary rounded border-gray-300">
+                            </div>
+                            <div class="flex-1">
+                                <h4 class="font-medium">技术方案评审</h4>
+                                <p class="text-sm text-gray-500 mt-1">参加新功能的技术方案讨论会议</p>
+                                <div class="flex items-center mt-2 text-xs text-gray-500">
+                                    <span class="flex items-center"><i class="fa fa-clock-o mr-1"></i> 14:30-15:30</span>
+                                    <span class="mx-2">|</span>
+                                    <span class="flex items-center"><i class="fa fa-users mr-1"></i> 研发团队</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-start space-x-3 p-3 border-l-4 border-info bg-info/5 rounded-r-lg">
+                            <div class="mt-1">
+                                <input type="checkbox" class="form-checkbox h-5 w-5 text-primary rounded border-gray-300">
+                            </div>
+                            <div class="flex-1">
+                                <h4 class="font-medium">撰写周进度报告</h4>
+                                <p class="text-sm text-gray-500 mt-1">总结本周工作进展和下周工作计划</p>
+                                <div class="flex items-center mt-2 text-xs text-gray-500">
+                                    <span class="flex items-center"><i class="fa fa-clock-o mr-1"></i> 16:00-17:00</span>
+                                    <span class="mx-2">|</span>
+                                    <span class="flex items-center"><i class="fa fa-file-text-o mr-1"></i> 模板文档</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 项目截止提醒 -->
+                <div class="bg-white rounded-xl p-6 card-shadow animate-slideUp" style="animation-delay: 0.8s">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-lg font-semibold">项目截止提醒</h2>
+                        <button class="text-primary text-sm hover:underline">查看全部</button>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between p-3 border border-gray-100 rounded-lg hover:bg-gray-50 transition-colors">
+                            <div>
+                                <h4 class="font-medium">数据分析平台</h4>
+                                <p class="text-sm text-gray-500 mt-1">距离上线还有 3 天</p>
+                            </div>
+                            <div class="px-3 py-1 bg-danger/10 text-danger text-xs rounded-full">紧急</div>
+                        </div>
+                        
+                        <div class="flex items-center justify-between p-3 border border-gray-100 rounded-lg hover:bg-gray-50 transition-colors">
+                            <div>
+                                <h4 class="font-medium">移动端UI改版</h4>
+                                <p class="text-sm text-gray-500 mt-1">距离上线还有 7 天</p>
+                            </div>
+                            <div class="px-3 py-1 bg-warning/10 text-warning text-xs rounded-full">中等</div>
+                        </div>
+                        
+                        <div class="flex items-center justify-between p-3 border border-gray-100 rounded-lg hover:bg-gray-50 transition-colors">
+                            <div>
+                                <h4 class="font-medium">用户调研分析</h4>
+                                <p class="text-sm text-gray-500 mt-1">距离交付还有 12 天</p>
+                            </div>
+                            <div class="px-3 py-1 bg-info/10 text-info text-xs rounded-full">一般</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 任务明细表 -->
+        <div class="bg-white rounded-xl p-6 card-shadow animate-slideUp" style="animation-delay: 0.9s">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-lg font-semibold">任务明细</h2>
+                <div class="flex items-center space-x-3">
+                    <div class="relative">
+                        <input type="text" placeholder="搜索任务..." class="pl-9 pr-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm">
+                        <i class="fa fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                    </div>
+                    <select class="px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm bg-white">
+                        <option>所有项目</option>
+                        <option>数据分析平台</option>
+                        <option>移动端UI改版</option>
+                        <option>用户调研分析</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead>
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">任务名称</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">所属项目</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">优先级</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">状态</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">截止日期</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">负责人</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center">
+                                    <div class="h-8 w-8 rounded-md bg-primary/10 flex items-center justify-center text-primary mr-3">
+                                        <i class="fa fa-file-text-o"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-sm font-medium text-gray-900">产品需求文档撰写</div>
+                                        <div class="text-xs text-gray-500">完成数据分析平台需求文档</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">数据分析平台</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">高</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">已完成</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                2025-06-15
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center">
+                                    <img class="h-8 w-8 rounded-full" src="https://picsum.photos/id/1005/200/200" alt="用户头像">
+                                    <div class="ml-3">
+                                        <div class="text-sm font-medium text-gray-900">张明</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                <button class="text-primary hover:text-primary/80 mr-3">详情</button>
+                                <button class="text-gray-500 hover:text-gray-700">编辑</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center">
+                                    <div class="h-8 w-8 rounded-md bg-secondary/10 flex items-center justify-center text-secondary mr-3">
+                                        <i class="fa fa-paint-brush"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-sm font-medium text-gray-900">UI设计稿制作</div>
+                                        <div class="text-xs text-gray-500">完成移动端界面设计</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 text-purple-800">移动端UI改版</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">高</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">进行中</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                2025-06-25
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center">
+                                    <img class="h-8 w-8 rounded-full" src="https://picsum.photos/id/1006/200/200" alt="用户头像">
+                                    <div class="ml-3">
+                                        <div class="text-sm font-medium text-gray-900">李华</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                <button class="text-primary hover:text-primary/80 mr-3">详情</button>
+                                <button class="text-gray-500 hover:text-gray-700">编辑</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center">
+                                    <div class="h-8 w-8 rounded-md bg-warning/10 flex items-center justify-center text-warning mr-3">
+                                        <i class="fa fa-code"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-sm font-medium text-gray-900">前端开发</div>
+                                        <div class="text-xs text-gray-500">实现用户管理模块</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">数据分析平台</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">中</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">进行中</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                2025-06-28
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center">
+                                    <img class="h-8 w-8 rounded-full" src="https://picsum.photos/id/1012/200/200" alt="用户头像">
+                                    <div class="ml-3">
+                                        <div class="text-sm font-medium text-gray-900">王强</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                <button class="text-primary hover:text-primary/80 mr-3">详情</button>
+                                <button class="text-gray-500 hover:text-gray-700">编辑</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center">
+                                    <div class="h-8 w-8 rounded-md bg-danger/10 flex items-center justify-center text-danger mr-3">
+                                        <i class="fa fa-database"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-sm font-medium text-gray-900">数据库设计</div>
+                                        <div class="text-xs text-gray-500">设计新功能数据表结构</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 text-purple-800">移动端UI改版</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">高</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">逾期</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                2025-06-18
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center">
+                                    <img class="h-8 w-8 rounded-full" src="https://picsum.photos/id/1025/200/200" alt="用户头像">
+                                    <div class="ml-3">
+                                        <div class="text-sm font-medium text-gray-900">赵杰</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                <button class="text-primary hover:text-primary/80 mr-3">详情</button>
+                                <button class="text-gray-500 hover:text-gray-700">编辑</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center">
+                                    <div class="h-8 w-8 rounded-md bg-info/10 flex items-center justify-center text-info mr-3">
+                                        <i class="fa fa-file-text-o"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-sm font-medium text-gray-900">用户调研报告</div>
+                                        <div class="text-xs text-gray-500">整理用户调研结果和分析</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">用户调研分析</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">中</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">进行中</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                2025-07-05
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center">
+                                    <img class="h-8 w-8 rounded-full" src="https://picsum.photos/id/1062/200/200" alt="用户头像">
+                                    <div class="ml-3">
+                                        <div class="text-sm font-medium text-gray-900">陈静</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                <button class="text-primary hover:text-primary/80 mr-3">详情</button>
+                                <button class="text-gray-500 hover:text-gray-700">编辑</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="flex items-center justify-between px-4 py-3 sm:px-6 mt-4">
+                <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+                    <div>
+                        <p class="text-sm text-gray-700">
+                            显示第 <span class="font-medium">1</span> 到 <span class="font-medium">5</span> 条，共 <span class="font-medium">28</span> 条记录
+                        </p>
+                    </div>
+                    <div>
+                        <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                            <a href="#" class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                                <span class="sr-only">上一页</span>
+                                <i class="fa fa-chevron-left text-xs"></i>
+                            </a>
+                            <a href="#" aria-current="page" class="z-10 bg-primary text-white relative inline-flex items-center px-4 py-2 border border-primary text-sm font-medium">1</a>
+                            <a href="#" class="bg-white border-gray-300 text-gray-500 hover:bg-gray-50 relative inline-flex items-center px-4 py-2 border text-sm font-medium">2</a>
+                            <a href="#" class="bg-white border-gray-300 text-gray-500 hover:bg-gray-50 relative inline-flex items-center px-4 py-2 border text-sm font-medium">3</a>
+                            <span class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700">...</span>
+                            <a href="#" class="bg-white border-gray-300 text-gray-500 hover:bg-gray-50 relative inline-flex items-center px-4 py-2 border text-sm font-medium">6</a>
+                            <a href="#" class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                                <span class="sr-only">下一页</span>
+                                <i class="fa fa-chevron-right text-xs"></i>
+                            </a>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-white border-t border-gray-200 py-6 mt-10">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="mb-4 md:mb-0">
+                    <p class="text-sm text-gray-500">© 2025 工作进度数据大屏. 保留所有权利.</p>
+                </div>
+                <div class="flex space-x-6">
+                    <a href="#" class="text-gray-500 hover:text-primary transition-colors">
+                        <i class="fa fa-question-circle"></i>
+                        <span class="ml-1">帮助</span>
+                    </a>
+                    <a href="#" class="text-gray-500 hover:text-primary transition-colors">
+                        <i class="fa fa-cog"></i>
+                        <span class="ml-1">设置</span>
+                    </a>
+                    <a href="#" class="text-gray-500 hover:text-primary transition-colors">
+                        <i class="fa fa-bell"></i>
+                        <span class="ml-1">通知</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // 更新当前时间
+        function updateDateTime() {
+            const now = new Date();
+            const dateOptions = { year: 'numeric', month: 'long', day: 'numeric' };
+            const timeOptions = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false };
+            
+            document.getElementById('current-date').textContent = now.toLocaleDateString('zh-CN', dateOptions);
+            document.getElementById('current-time').textContent = now.toLocaleTimeString('zh-CN', timeOptions);
+        }
+        
+        updateDateTime();
+        setInterval(updateDateTime, 1000);
+        
+        // 图表初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 任务完成率趋势图
+            const completionRateCtx = document.getElementById('completionRateChart').getContext('2d');
+            const completionRateChart = new Chart(completionRateCtx, {
+                type: 'line',
+                data: {
+                    labels: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
+                    datasets: [{
+                        label: '完成率',
+                        data: [65, 70, 75, 72, 80, 85, 90],
+                        borderColor: '#165DFF',
+                        backgroundColor: 'rgba(22, 93, 255, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                            titleColor: '#1D2129',
+                            bodyColor: '#1D2129',
+                            borderColor: 'rgba(226, 232, 240, 0.9)',
+                            borderWidth: 1,
+                            padding: 12,
+                            boxPadding: 6,
+                            usePointStyle: true,
+                            callbacks: {
+                                label: function(context) {
+                                    return `完成率: ${context.raw}%`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            }
+                        }
+                    },
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+                    elements: {
+                        point: {
+                            radius: 4,
+                            hoverRadius: 6
+                        }
+                    }
+                }
+            });
+            
+            // 项目分布图表
+            const projectDistributionCtx = document.getElementById('projectDistributionChart').getContext('2d');
+            const projectDistributionChart = new Chart(projectDistributionCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['数据分析平台', '移动端UI改版', '用户调研分析', '其他项目'],
+                    datasets: [{
+                        data: [12, 8, 5, 3],
+                        backgroundColor: [
+                            '#165DFF',
+                            '#722ED1',
+                            '#00B42A',
+                            '#86909C'
+                        ],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                usePointStyle: true,
+                                pointStyle: 'circle'
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                            titleColor: '#1D2129',
+                            bodyColor: '#1D2129',
+                            borderColor: 'rgba(226, 232, 240, 0.9)',
+                            borderWidth: 1,
+                            padding: 12,
+                            boxPadding: 6,
+                            usePointStyle: true,
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((value / total) * 100);
+                                    return `${label}: ${value} 个任务 (${percentage}%)`;
+                                }
+                            }
+                        }
+                    },
+                    cutout: '70%'
+                }
+            });
+            
+            // 任务类型占比图表
+            const taskTypeCtx = document.getElementById('taskTypeChart').getContext('2d');
+            const taskTypeChart = new Chart(taskTypeCtx, {
+                type: 'pie',
+                data: {
+                    labels: ['开发', '设计', '文档', '测试', '会议', '其他'],
+                    datasets: [{
+                        data: [35, 20, 15, 10, 10, 10],
+                        backgroundColor: [
+                            '#165DFF',
+                            '#0FC6C2',
+                            '#722ED1',
+                            '#F53F3F',
+                            '#FF7D00',
+                            '#86909C'
+                        ],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                usePointStyle: true,
+                                pointStyle: 'circle'
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                            titleColor: '#1D2129',
+                            bodyColor: '#1D2129',
+                            borderColor: 'rgba(226, 232, 240, 0.9)',
+                            borderWidth: 1,
+                            padding: 12,
+                            boxPadding: 6,
+                            usePointStyle: true,
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((value / total) * 100);
+                                    return `${label}: ${percentage}%`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
+    
